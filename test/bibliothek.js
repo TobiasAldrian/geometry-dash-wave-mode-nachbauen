@@ -2,7 +2,7 @@
 // Braucht Playwright mit Chromium. Aufruf: node test/bibliothek.js [Ordner für Screenshots]
 const http = require('http'), fs = require('fs'), path = require('path'), { chromium } = require('playwright');
 const wurzel = path.join(__dirname, '..'), out = process.argv[2], BASIS = '/repo/';
-const TYP = { '.html': 'text/html', '.json': 'application/json', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const TYP = { '.html': 'text/html', '.json': 'application/json', '.png': 'image/png', '.js': 'text/javascript', '.wasm': 'application/wasm', '.webmanifest': 'application/manifest+json' };
 const spiele = JSON.parse(fs.readFileSync(path.join(wurzel, 'spiele.json'), 'utf8'));
 const server = http.createServer((q, a) => {
   let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html';
@@ -25,7 +25,7 @@ server.listen(0, '127.0.0.1', async () => {
       for (const [i, s] of spiele.entries()) {
         await p.locator('#liste a').nth(i).click(); await p.waitForURL(`${url}spiele/${s.ordner}/`); await p.waitForTimeout(500);
         if (out) await p.screenshot({ path: path.join(out, `bib-${n}-${s.ordner}.png`) });
-        await p.click('text=Bibliothek'); await p.waitForURL(url); pruefe(`${n}: ${s.name} startet und führt zurück`, true);
+        await p.locator('button:visible', { hasText: 'Bibliothek' }).first().click(); await p.waitForURL(url); pruefe(`${n}: ${s.name} startet und führt zurück`, true);
       }
       pruefe(n + ': keine Fehler', !err.length, err.join('; ')); await p.close();
     }

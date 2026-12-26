@@ -4,5 +4,29 @@
     "name": "Falter",
     "text": "Endloser Höhlenflug mit einem Finger: halten fliegt hoch, loslassen runter.",
     "farbe": "#1d6a6b"
+  },
+  {
+    "ordner": "kippgefahr",
+    "name": "Kippgefahr",
+    "text": "Physik-Fahrspiel mit zehn Levels und zehn Fahrzeugen. Bloß nicht umkippen.",
+    "farbe": "#4db8ff"
+  },
+  {
+    "ordner": "polarnacht",
+    "name": "Polarnacht",
+    "text": "Fang Kristalle in deiner Farbe und wechsle im richtigen Moment die Polarität.",
+    "farbe": "#101833"
+  },
+  {
+    "ordner": "tic-tac-toe",
+    "name": "Tic-Tac-Toe",
+    "text": "Auf Karopapier gegen den Computer oder zu zweit an einem Gerät.",
+    "farbe": "#cfdbe6"
+  },
+  {
+    "ordner": "kassettenschacht",
+    "name": "Kassettenschacht",
+    "text": "SNES-Emulator mit Touch-Gamepad für deine eigenen Spieldateien.",
+    "farbe": "#231e2f"
   }
 ]

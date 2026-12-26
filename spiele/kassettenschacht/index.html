@@ -1,0 +1,982 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Kassettenschacht</title>
+<meta name="description" content="SNES-Emulator mit Touch-Gamepad fürs iPad.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --ink:#110F19; --bezel:#07060C; --shell:#231E2F; --shell-hi:#322B44;
+  --line:#3B3350; --chalk:#EFEBF7; --muted:#9A91B4; --lav:#8C7BE0;
+  --red:#D6453F; --yel:#E0AE2B; --blu:#4277D8; --grn:#3E9E6B;
+  --radius:14px;
+  --pad-scale:1; --pad-alpha:.88;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{
+  margin:0; background:var(--ink); color:var(--chalk);
+  font-family:Rubik,system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-size:15px; line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;
+  -webkit-touch-callout:none;
+  overscroll-behavior:none;
+}
+#app{height:100%; display:flex; flex-direction:column; overflow:hidden}
+.mono{font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+.eyebrow{font-family:"IBM Plex Mono",ui-monospace,monospace; font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted)}
+button{font:inherit; color:inherit; border:0; background:none; cursor:pointer}
+:focus-visible{outline:2px solid var(--lav); outline-offset:2px}
+
+/* ---------------------------------------------------------------- library */
+#library{
+  flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch;
+  padding:clamp(20px,4vw,44px) 16px 56px;
+  background:
+    radial-gradient(120% 70% at 50% -10%, #251F35 0%, rgba(37,31,53,0) 62%),
+    var(--ink);
+}
+.wrap{max-width:900px; margin:0 auto}
+.wordmark{
+  font-weight:700; font-size:clamp(28px,6vw,44px); letter-spacing:-.025em;
+  line-height:1.05; margin:0;
+}
+.wordmark span{color:var(--lav)}
+.tagline{color:var(--muted); margin:8px 0 0; max-width:48ch}
+.slot{
+  margin-top:clamp(22px,4vw,34px);
+  border:1px solid var(--line); border-radius:var(--radius);
+  background:linear-gradient(180deg,var(--shell-hi),var(--shell));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07), 0 12px 30px rgba(0,0,0,.35);
+  padding:clamp(18px,3.4vw,26px);
+  display:flex; flex-wrap:wrap; gap:16px; align-items:center; justify-content:space-between;
+}
+.slot .lip{
+  flex:1 1 220px; min-width:0;
+  border-left:3px solid var(--lav); padding-left:14px;
+}
+.slot h2{margin:2px 0 4px; font-size:17px; font-weight:600}
+.slot p{margin:0; color:var(--muted); font-size:13px}
+.btn{
+  display:inline-flex; align-items:center; gap:10px;
+  padding:12px 20px; border-radius:11px; font-weight:600;
+  background:linear-gradient(180deg,#9A8AEA,#7562D4); color:#120F1D;
+  box-shadow:0 6px 16px rgba(124,102,220,.32), inset 0 1px 0 rgba(255,255,255,.35);
+}
+.btn:active{transform:translateY(1px)}
+.btn.ghost{background:transparent; color:var(--chalk); border:1px solid var(--line); box-shadow:none}
+.btn.danger{background:transparent; color:#E98079; border:1px solid #5A3340; box-shadow:none}
+
+.shelfHead{display:flex; align-items:baseline; justify-content:space-between; margin:34px 0 14px}
+.shelf{display:grid; grid-template-columns:repeat(auto-fill,minmax(148px,1fr)); gap:14px}
+.cart{
+  position:relative; text-align:left; padding:0;
+  border-radius:10px 10px 6px 6px; overflow:hidden;
+  background:linear-gradient(180deg,#453B5C,#2C2640);
+  border:1px solid var(--line);
+  box-shadow:0 8px 20px rgba(0,0,0,.38);
+}
+.cart:active{transform:translateY(1px)}
+.cart .grip{height:14px; background:repeating-linear-gradient(90deg,#241F31 0 5px,#3B3350 5px 10px); border-bottom:1px solid #1B1726}
+.cart .label{
+  margin:9px; border-radius:5px; background:#15121E; aspect-ratio:4/3;
+  display:grid; place-items:center; overflow:hidden; border:1px solid #2B2439;
+}
+.cart .label img{width:100%; height:100%; object-fit:cover; image-rendering:pixelated; display:block}
+.cart .label .none{font-size:11px; letter-spacing:.18em; color:#4E4566}
+.cart .name{display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
+  padding:0 11px 11px; font-size:13px; font-weight:500; line-height:1.3; overflow:hidden}
+.cart .meta{display:block; padding:0 11px 11px; margin-top:-6px; font-size:11px; color:var(--muted)}
+.cart .more{
+  position:absolute; top:20px; right:4px; width:30px; height:30px; border-radius:8px;
+  display:grid; place-items:center; color:var(--muted); background:rgba(10,8,16,.55);
+}
+.resume{position:absolute; top:22px; left:13px; padding:2px 7px; border-radius:99px;
+  background:var(--grn); color:#08130D; font-size:10px; font-weight:600; letter-spacing:.04em}
+.empty{border:1px dashed var(--line); border-radius:var(--radius); padding:26px; text-align:center; color:var(--muted); font-size:14px}
+.keys{margin-top:38px; border-top:1px solid #241F31; padding-top:16px; color:var(--muted); font-size:12.5px}
+.keys b{color:var(--chalk); font-weight:500}
+.keys .row{display:flex; flex-wrap:wrap; gap:6px 18px; margin-top:8px}
+
+/* ------------------------------------------------------------------- play */
+#play{flex:1; position:relative; background:var(--bezel); display:none}
+#play.on{display:block}
+.screenBox{position:absolute; inset:0; display:grid; place-items:center; padding:6px; transition:bottom .2s}
+#screen{
+  display:block; image-rendering:pixelated; background:#000;
+  border-radius:3px; box-shadow:0 0 0 1px #221C31, 0 14px 50px rgba(0,0,0,.7);
+}
+.hud{
+  position:absolute; left:0; right:0; top:0; z-index:4;
+  display:flex; align-items:center; gap:12px;
+  padding:calc(6px + env(safe-area-inset-top,0px)) 12px 6px;
+  background:linear-gradient(180deg,rgba(7,6,12,.82),rgba(7,6,12,0));
+  pointer-events:none;
+}
+.hud > *{pointer-events:auto}
+.hud .title{font-size:13px; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; min-width:0; opacity:.82}
+.hud .fps{font-size:11px; color:var(--muted); font-variant-numeric:tabular-nums}
+.iconBtn{
+  width:38px; height:34px; border-radius:9px; display:grid; place-items:center;
+  background:rgba(38,32,54,.8); border:1px solid rgba(255,255,255,.08); color:var(--chalk);
+}
+.loadCard{
+  position:absolute; inset:0; z-index:6; display:grid; place-items:center;
+  background:rgba(7,6,12,.9); text-align:center; padding:24px;
+}
+.loadCard p{max-width:34ch; color:var(--muted); font-size:13.5px}
+
+/* --------------------------------------------------------------- gamepad */
+.pad{
+  position:absolute; inset:0; z-index:5; pointer-events:none;
+  opacity:var(--pad-alpha);
+  touch-action:none; user-select:none; -webkit-user-select:none;
+  --u:calc(clamp(50px,7.6vmin,78px) * var(--pad-scale));
+}
+.pad > *{pointer-events:auto; touch-action:none}
+.padBtn{
+  position:absolute; display:grid; place-items:center;
+  font-family:"IBM Plex Mono",monospace; font-size:12px; letter-spacing:.06em;
+  color:rgba(255,255,255,.9);
+  background:linear-gradient(180deg,var(--shell-hi),#1E1A2A);
+  border:1px solid rgba(255,255,255,.1);
+  box-shadow:0 5px 12px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.14);
+  transition:filter .06s, transform .06s;
+}
+.padBtn.on{filter:brightness(1.55); transform:translateY(2px)}
+.shoulder{
+  top:calc(52px + env(safe-area-inset-top,0px)); width:calc(var(--u)*2.1); height:calc(var(--u)*.72);
+  border-radius:10px 10px 16px 16px; font-size:13px; font-weight:500;
+}
+.shoulder.l{left:calc(10px + env(safe-area-inset-left,0px))}
+.shoulder.r{right:calc(10px + env(safe-area-inset-right,0px))}
+.dpad{
+  position:absolute; left:calc(14px + env(safe-area-inset-left,0px));
+  bottom:calc(16px + env(safe-area-inset-bottom,0px));
+  width:calc(var(--u)*2.95); height:calc(var(--u)*2.95);
+}
+.cross{
+  position:absolute; inset:0;
+  background:linear-gradient(155deg,#453C5D,#1D1928);
+  filter:drop-shadow(0 6px 12px rgba(0,0,0,.55));
+  clip-path:polygon(34% 0,66% 0,66% 34%,100% 34%,100% 66%,66% 66%,66% 100%,34% 100%,34% 66%,0 66%,0 34%,34% 34%);
+}
+.arm{position:absolute; border-radius:6px; background:rgba(255,255,255,0); transition:background .06s}
+.arm.on{background:rgba(160,142,240,.5)}
+.arm.up{left:35%; right:35%; top:2%; height:31%}
+.arm.down{left:35%; right:35%; bottom:2%; height:31%}
+.arm.left{top:35%; bottom:35%; left:2%; width:31%}
+.arm.right{top:35%; bottom:35%; right:2%; width:31%}
+.nub{position:absolute; left:38%; top:38%; width:24%; height:24%; border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#4B4166,#241F32); pointer-events:none}
+.face{
+  position:absolute; right:calc(14px + env(safe-area-inset-right,0px));
+  bottom:calc(16px + env(safe-area-inset-bottom,0px));
+  width:calc(var(--u)*3.15); height:calc(var(--u)*3.15);
+}
+.face .padBtn{
+  width:var(--u); height:var(--u); border-radius:50%;
+  font-size:calc(var(--u)*.3); font-weight:600; color:rgba(20,16,30,.78);
+  text-shadow:0 1px 0 rgba(255,255,255,.25);
+}
+.face [data-btn="x"]{top:0; left:calc(50% - var(--u)/2); background:radial-gradient(circle at 34% 28%,#6E9BF0,var(--blu))}
+.face [data-btn="y"]{left:0; top:calc(50% - var(--u)/2); background:radial-gradient(circle at 34% 28%,#65C293,var(--grn))}
+.face [data-btn="a"]{right:0; top:calc(50% - var(--u)/2); background:radial-gradient(circle at 34% 28%,#EB7570,var(--red))}
+.face [data-btn="b"]{bottom:0; left:calc(50% - var(--u)/2); background:radial-gradient(circle at 34% 28%,#F0CC63,var(--yel))}
+.center{
+  position:absolute; left:50%; transform:translateX(-50%);
+  bottom:calc(14px + env(safe-area-inset-bottom,0px));
+  display:flex; gap:14px;
+}
+.center .padBtn{
+  position:static; width:calc(var(--u)*1.35); height:calc(var(--u)*.52);
+  border-radius:99px; transform:rotate(-14deg); font-size:10px; letter-spacing:.12em;
+}
+.center .padBtn.on{transform:rotate(-14deg) translateY(2px)}
+@media (orientation:landscape){
+  #play.compact .screenBox{bottom:23%}
+}
+@media (orientation:portrait){
+  .screenBox{bottom:38%}
+  .pad{--u:calc(clamp(56px,11.5vmin,92px) * var(--pad-scale))}
+  .shoulder{top:auto; bottom:calc(var(--u)*3.6 + env(safe-area-inset-bottom,0px))}
+}
+
+/* ------------------------------------------------------------------ sheet */
+.sheet{
+  position:fixed; inset:0; z-index:20; display:flex; align-items:flex-end; justify-content:center;
+  background:rgba(6,5,11,.62); backdrop-filter:blur(3px);
+}
+.sheetCard{
+  width:min(560px,100%); max-height:86%; display:flex; flex-direction:column;
+  background:linear-gradient(180deg,var(--shell),#1B1726);
+  border:1px solid var(--line); border-bottom:0;
+  border-radius:18px 18px 0 0; box-shadow:0 -18px 48px rgba(0,0,0,.6);
+  animation:rise .18s ease-out;
+}
+@keyframes rise{from{transform:translateY(18px); opacity:.4} to{transform:none; opacity:1}}
+@media (prefers-reduced-motion:reduce){.sheetCard{animation:none}}
+.sheetCard header{display:flex; align-items:center; gap:12px; padding:16px 18px 10px}
+.sheetCard header h2{margin:0; font-size:16px; font-weight:600; flex:1}
+.sheetBody{overflow-y:auto; min-height:0; padding:4px 18px calc(20px + env(safe-area-inset-bottom,0px)); display:flex; flex-direction:column; gap:14px}
+.group{border:1px solid #332C46; border-radius:12px; background:rgba(17,14,25,.55); padding:12px 14px}
+.group > * + *{margin-top:11px}
+.group h3{margin:0 0 10px; font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); font-weight:500; font-family:"IBM Plex Mono",monospace}
+.row{display:flex; align-items:center; gap:10px}
+.row + .row{margin-top:9px}
+.row .grow{flex:1; min-width:0}
+.slotRow{font-size:13.5px}
+.slotRow .when{font-size:11px; color:var(--muted); font-family:"IBM Plex Mono",monospace}
+.mini{padding:7px 12px; border-radius:9px; border:1px solid var(--line); font-size:12.5px; background:rgba(255,255,255,.04)}
+.mini:active{background:rgba(255,255,255,.1)}
+.mini[disabled]{opacity:.35}
+.seg{display:flex; border:1px solid var(--line); border-radius:9px; overflow:hidden}
+.seg button{padding:7px 13px; font-size:12.5px; color:var(--muted)}
+.seg button[aria-pressed="true"]{background:rgba(140,123,224,.22); color:var(--chalk)}
+input[type=range]{width:100%; accent-color:var(--lav)}
+#toast{
+  position:fixed; left:50%; transform:translateX(-50%); z-index:40;
+  top:calc(52px + env(safe-area-inset-top,0px));
+  background:rgba(23,19,34,.96); border:1px solid var(--line); border-radius:10px;
+  padding:10px 16px; font-size:13px; box-shadow:0 10px 30px rgba(0,0,0,.5);
+  opacity:0; transition:opacity .2s; pointer-events:none;
+}
+#toast.on{opacity:1}
+</style>
+
+<div id="app">
+  <section id="library">
+    <div class="wrap">
+      <p class="eyebrow">Super Nintendo · Snes9x · WebAssembly</p>
+      <h1 class="wordmark">Kassetten<span>schacht</span></h1>
+      <p class="tagline">Ein SNES-Emulator mit Gamepad direkt auf dem Display. Deine ROMs bleiben im Browser-Speicher dieses Geräts — nichts wird hochgeladen.</p>
+
+      <button class="btn ghost" type="button" style="margin-top:16px" onclick="location.href='../../'">Bibliothek</button>
+      <div class="slot">
+        <div class="lip">
+          <h2>Kassette einlegen</h2>
+          <p>.sfc · .smc · .fig · .swc · .zip — aus „Dateien“, iCloud oder direkt vom iPad</p>
+        </div>
+        <button class="btn" id="pickBtn">Datei wählen</button>
+      </div>
+
+      <div class="shelfHead">
+        <p class="eyebrow" style="margin:0">Regal</p>
+        <span class="eyebrow" id="shelfCount"></span>
+      </div>
+      <div class="shelf" id="shelf"></div>
+      <div class="empty" id="shelfEmpty">Noch keine Kassette im Regal.</div>
+
+      <div class="keys">
+        <b>Mit Tastatur (Mac/PC):</b>
+        <div class="row">
+          <span>Pfeiltasten — Steuerkreuz</span><span>X / S — B / A</span><span>Z / A — Y / X</span>
+          <span>Q / W — L / R</span><span>Enter — Start</span><span>Umschalt rechts — Select</span>
+        </div>
+        <div class="row" style="margin-top:12px"><span><b>Mit Controller:</b> Switch Pro, Xbox oder PlayStation per Bluetooth koppeln (Einstellungen → Bluetooth), dann eine Taste drücken. Belegung und Touch-Tasten stellst du im Spielmenü (≡) ein.</span></div>
+        <div class="row" style="margin-top:12px"><span>Tipp fürs iPad: über „Teilen → Zum Home-Bildschirm“ startet die Seite ohne Safari-Leisten.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="play">
+    <div class="screenBox" id="screenBox"><canvas id="screen" width="256" height="224"></canvas></div>
+    <div class="hud">
+      <span class="title" id="playTitle"></span>
+      <span class="fps mono" id="fps"></span>
+      <button class="iconBtn" id="menuBtn" aria-label="Menü">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+    <div class="pad" id="pad" aria-label="Gamepad">
+      <div class="padBtn shoulder l" data-btn="l" role="button" aria-label="L">L</div>
+      <div class="padBtn shoulder r" data-btn="r" role="button" aria-label="R">R</div>
+      <div class="dpad" id="dpad" data-dpad="1" role="button" aria-label="Steuerkreuz">
+        <div class="cross"></div>
+        <div class="arm up" data-arm="ArrowUp"></div><div class="arm down" data-arm="ArrowDown"></div>
+        <div class="arm left" data-arm="ArrowLeft"></div><div class="arm right" data-arm="ArrowRight"></div>
+        <div class="nub"></div>
+      </div>
+      <div class="face">
+        <div class="padBtn" data-btn="x" role="button" aria-label="X">X</div>
+        <div class="padBtn" data-btn="y" role="button" aria-label="Y">Y</div>
+        <div class="padBtn" data-btn="a" role="button" aria-label="A">A</div>
+        <div class="padBtn" data-btn="b" role="button" aria-label="B">B</div>
+      </div>
+      <div class="center">
+        <div class="padBtn" data-btn="select" role="button" aria-label="Select">SELECT</div>
+        <div class="padBtn" data-btn="start" role="button" aria-label="Start">START</div>
+      </div>
+    </div>
+    <div class="loadCard" id="loadCard" hidden><div><p class="eyebrow">Kassette wird gelesen</p><p id="loadMsg">Core startet …</p><button class="btn ghost" id="loadBack" hidden>Zurück zum Regal</button></div></div>
+  </section>
+</div>
+
+<div id="toast" role="status"></div>
+<input type="file" id="file" multiple hidden>
+
+<script type="module">
+const $ = (s) => document.querySelector(s);
+// Controller-Zustand: steht hier oben, weil applyPadStyle() ihn schon beim
+// Start liest, lange bevor die Abfrageschleife weiter unten definiert wird.
+let padSeen = false, padName = '';
+const shelfEl = $('#shelf'), screenEl = $('#screen'), playEl = $('#play'), libEl = $('#library');
+
+/* ------------------------------------------------------------- settings */
+const DEFAULTS = {aspect:'4:3', renderFilter:'pixelated', volume:0.8, padScale:1, padAlpha:0.88, compact:false,
+                  touchPad:'auto', padMap:null};
+let settings = {...DEFAULTS};
+try{ Object.assign(settings, JSON.parse(localStorage.getItem('ks.settings') || '{}')); }catch{}
+function saveSettings(){ try{ localStorage.setItem('ks.settings', JSON.stringify(settings)); }catch{} }
+function applyPadStyle(){
+  document.documentElement.style.setProperty('--pad-scale', settings.padScale);
+  document.documentElement.style.setProperty('--pad-alpha', settings.padAlpha);
+  playEl.classList.toggle('compact', !!settings.compact);
+  const off = settings.touchPad === 'off' || (settings.touchPad === 'auto' && padSeen);
+  $('#pad').hidden = off;
+}
+applyPadStyle();
+
+/* ------------------------------------------------------------------ idb */
+const DB = 'kassettenschacht';
+function open(){
+  return new Promise((res, rej) => {
+    const r = indexedDB.open(DB, 1);
+    r.onupgradeneeded = () => {
+      const db = r.result;
+      if(!db.objectStoreNames.contains('roms')) db.createObjectStore('roms', {keyPath:'id'});
+      if(!db.objectStoreNames.contains('states')) db.createObjectStore('states', {keyPath:'key'});
+    };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+async function idb(store, mode, run){
+  const db = await open();
+  return new Promise((res, rej) => {
+    const t = db.transaction(store, mode);
+    const req = run(t.objectStore(store));
+    t.onerror = () => rej(t.error);
+    t.oncomplete = () => res(req ? req.result : undefined);
+  });
+}
+const romsAll  = () => idb('roms','readonly', s => s.getAll());
+const romPut   = (r) => idb('roms','readwrite', s => s.put(r));
+const romDel   = (id)=> idb('roms','readwrite', s => s.delete(id));
+const stateGet = (k) => idb('states','readonly', s => s.get(k));
+const statePut = (v) => idb('states','readwrite', s => s.put(v));
+const stateDel = (k) => idb('states','readwrite', s => s.delete(k));
+const statesAll= () => idb('states','readonly', s => s.getAll());
+
+/* ---------------------------------------------------------------- helper */
+let toastTimer = 0;
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 2200);
+}
+function hashId(name, bytes){
+  let h = 0x811c9dc5;
+  const step = Math.max(1, bytes.length >> 12);
+  for(let i = 0; i < bytes.length; i += step){ h ^= bytes[i]; h = Math.imul(h, 0x01000193); }
+  return (h >>> 0).toString(16) + '-' + bytes.length;
+}
+function prettyName(file){
+  return file.replace(/\.[^.]+$/,'')
+             .replace(/^[0-9a-f]{6,}[-_]/i,'')
+             .replace(/_+/g,' ')
+             .replace(/\([^)]*\)|\[[^\]]*\]/g,'')
+             .replace(/\s+/g,' ').trim() || file;
+}
+const RTF = new Intl.RelativeTimeFormat('de', {numeric:'auto'});
+function ago(ts){
+  if(!ts) return '—';
+  const s = (ts - Date.now()) / 1000;
+  const units = [['year',31536000],['month',2592000],['day',86400],['hour',3600],['minute',60]];
+  for(const [u, secs] of units){ if(Math.abs(s) >= secs) return RTF.format(Math.round(s/secs), u); }
+  return 'gerade eben';
+}
+
+/* ------------------------------------------------------------------- zip */
+async function romFromZip(buf){
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  let eocd = -1;
+  for(let i = buf.length - 22; i >= Math.max(0, buf.length - 66000); i--){
+    if(dv.getUint32(i, true) === 0x06054b50){ eocd = i; break; }
+  }
+  if(eocd < 0) throw new Error('Das ZIP-Archiv konnte nicht gelesen werden.');
+  const count = dv.getUint16(eocd + 10, true);
+  let off = dv.getUint32(eocd + 16, true);
+  const entries = [];
+  for(let n = 0; n < count; n++){
+    if(dv.getUint32(off, true) !== 0x02014b50) break;
+    const nameLen = dv.getUint16(off + 28, true);
+    entries.push({
+      method: dv.getUint16(off + 10, true),
+      csize: dv.getUint32(off + 20, true),
+      lho: dv.getUint32(off + 42, true),
+      name: new TextDecoder().decode(buf.subarray(off + 46, off + 46 + nameLen)),
+    });
+    off += 46 + nameLen + dv.getUint16(off + 30, true) + dv.getUint16(off + 32, true);
+  }
+  const hit = entries.find(e => /\.(sfc|smc|fig|swc)$/i.test(e.name));
+  if(!hit) throw new Error('Im ZIP steckt keine .sfc/.smc-Datei.');
+  const lh = hit.lho;
+  if(dv.getUint32(lh, true) !== 0x04034b50) throw new Error('ZIP-Eintrag beschädigt.');
+  const start = lh + 30 + dv.getUint16(lh + 26, true) + dv.getUint16(lh + 28, true);
+  const comp = buf.subarray(start, start + hit.csize);
+  if(hit.method === 0) return {name: hit.name, bytes: comp.slice()};
+  if(hit.method !== 8 || typeof DecompressionStream === 'undefined')
+    throw new Error('Diese ZIP-Kompression wird nicht unterstützt — bitte vorher entpacken.');
+  const out = await new Response(new Blob([comp]).stream()
+    .pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
+  return {name: hit.name, bytes: new Uint8Array(out)};
+}
+
+/* --------------------------------------------------------------- library */
+let shelf = [];
+async function refreshShelf(){
+  shelf = (await romsAll()).sort((a, b) => (b.lastPlayed || b.added) - (a.lastPlayed || a.added));
+  const states = await statesAll();
+  const hasAuto = new Set(states.filter(s => s.slot === 'auto').map(s => s.romId));
+  shelfEl.textContent = '';
+  $('#shelfEmpty').hidden = shelf.length > 0;
+  $('#shelfCount').textContent = shelf.length ? shelf.length + (shelf.length === 1 ? ' Kassette' : ' Kassetten') : '';
+  for(const rec of shelf){
+    const cart = document.createElement('button');
+    cart.className = 'cart'; cart.type = 'button';
+    cart.innerHTML = `<div class="grip"></div>
+      <div class="label">${rec.cover ? `<img alt="" src="${rec.cover}">` : '<span class="none">KEIN BILD</span>'}</div>
+      <span class="name"></span><span class="meta"></span>`;
+    cart.querySelector('.name').textContent = rec.title;
+    cart.querySelector('.meta').textContent =
+      (rec.size / 1048576).toFixed(2).replace('.', ',') + ' MB · ' + ago(rec.lastPlayed || rec.added);
+    if(hasAuto.has(rec.id)){
+      const b = document.createElement('span'); b.className = 'resume'; b.textContent = 'Stand da';
+      cart.appendChild(b);
+    }
+    const more = document.createElement('span');
+    more.className = 'more'; more.setAttribute('role','button');
+    more.setAttribute('aria-label','Optionen für ' + rec.title); more.textContent = '···';
+    more.addEventListener('click', (e) => { e.stopPropagation(); cartSheet(rec, hasAuto.has(rec.id)); });
+    cart.appendChild(more);
+    cart.addEventListener('click', () => startGame(rec, hasAuto.has(rec.id)));
+    shelfEl.appendChild(cart);
+  }
+}
+
+async function addFiles(files){
+  let last = null;
+  for(const f of files){
+    try{
+      let bytes = new Uint8Array(await f.arrayBuffer());
+      let name = f.name;
+      if(/\.zip$/i.test(name)){ const r = await romFromZip(bytes); bytes = r.bytes; name = r.name; }
+      if(bytes.length < 32768) throw new Error('Datei ist zu klein für ein SNES-ROM.');
+      const rec = {
+        id: hashId(name, bytes), title: prettyName(name), file: name,
+        size: bytes.length, bytes, added: Date.now(), lastPlayed: 0, cover: null,
+      };
+      const existing = shelf.find(r => r.id === rec.id);
+      if(existing){ rec.cover = existing.cover; rec.added = existing.added; rec.lastPlayed = existing.lastPlayed; }
+      await romPut(rec);
+      last = rec;
+    }catch(err){ toast(f.name + ': ' + err.message); }
+  }
+  await refreshShelf();
+  if(last) toast(last.title + ' ins Regal gelegt');
+}
+$('#pickBtn').addEventListener('click', () => $('#file').click());
+navigator.storage?.persist?.().catch(() => {});
+$('#file').addEventListener('change', async (e) => {
+  const files = [...e.target.files]; e.target.value = '';
+  if(files.length) await addFiles(files);
+});
+
+/* ---------------------------------------------------------------- engine */
+let engine = null, current = null, sdk = null, lastGeom = '', warmAt = 0;
+
+// Ein Snapshot greift erst, wenn der Core nach dem Reset ein paar Frames
+// gelaufen ist — frisch gebootet steht die Speicherkarte von Chips wie dem
+// SA-1 noch nicht, und das Spiel läuft danach mit schwarzen Ebenen weiter.
+const WARMUP_MS = 400;
+const settle = () => new Promise((done) => {
+  const left = WARMUP_MS - (performance.now() - warmAt);
+  if(left <= 0) return done();
+  setTimeout(done, left);
+});
+async function applyState(data){
+  await settle();
+  await engine.loadState(data);
+}
+const KEYS = {a:'KeyS', b:'KeyX', x:'KeyA', y:'KeyZ', l:'KeyQ', r:'KeyW', start:'Enter', select:'ShiftRight'};
+
+function fitCanvas(){
+  const box = $('#screenBox');
+  const w = box.clientWidth - 12, h = box.clientHeight - 12;
+  if(w <= 0 || h <= 0) return;
+  const ar = settings.aspect === '4:3' ? 4/3 : (screenEl.width / screenEl.height || 8/7);
+  const cw = Math.min(w, h * ar);
+  screenEl.style.width = Math.floor(cw) + 'px';
+  screenEl.style.height = Math.floor(cw / ar) + 'px';
+}
+addEventListener('resize', fitCanvas);
+addEventListener('orientationchange', () => setTimeout(fitCanvas, 250));
+
+async function startGame(rec, resume){
+  if(engine) await stopGame();
+  playEl.classList.add('on'); libEl.hidden = true;
+  $('#playTitle').textContent = rec.title;
+  $('#loadCard').hidden = false; $('#loadMsg').textContent = 'Core startet …';
+  try{
+    if(!sdk) sdk = await import('./core/snes9x.sdk.js');
+    const fresh = await romsAll().then(all => all.find(r => r.id === rec.id)) || rec;
+    engine = await sdk.load({
+      canvasEl: screenEl,
+      assets: {rom: fresh.bytes},
+      storageNamespace: rec.id,
+      options: {
+        aspect: settings.aspect, renderFilter: settings.renderFilter,
+        volume: settings.volume, escMenu: false, logLevel: 'error', gamepads: false,
+      },
+      onEvent: (e) => {
+        if(e.type === 'frame'){
+          $('#fps').textContent = Math.round(e.fps) + ' fps';
+          const geom = screenEl.width + 'x' + screenEl.height;
+          if(geom !== lastGeom){ lastGeom = geom; fitCanvas(); }
+        }
+      },
+    });
+    current = fresh;
+    const saved = resume ? await stateGet(rec.id + ':auto') : null;
+    if(!saved) await restoreSram();        // Batteriespeicher vor dem ersten Frame
+    engine.start();
+    warmAt = performance.now();
+    fitCanvas();
+    if(saved){ await applyState(saved.data); toast('Stand wiederhergestellt'); }
+    clearInterval(sramTimer);
+    sramTimer = setInterval(persistSram, 20000);
+    fresh.lastPlayed = Date.now();
+    await romPut({...fresh, bytes: fresh.bytes});
+    $('#loadCard').hidden = true;
+    keepAwake(true);
+    setTimeout(grabCover, 4000);
+  }catch(err){
+    $('#loadMsg').textContent = err.message || String(err);
+    $('#loadBack').hidden = false;
+    console.error(err);
+  }
+}
+
+function grabCover(){
+  if(!engine || !current) return null;
+  try{
+    const url = screenEl.toDataURL('image/jpeg', 0.6);
+    current.cover = url;
+    romPut({...current});
+    return url;
+  }catch{ return null; }
+}
+
+let sramTimer = 0;
+async function persistSram(){
+  if(!engine || !current) return;
+  try{
+    const bytes = engine.sramBytes?.();
+    if(bytes && bytes.length) await statePut({key: current.id + ':sram', romId: current.id, slot:'sram', data: bytes, at: Date.now()});
+  }catch{}
+}
+async function restoreSram(){
+  if(!engine || !current) return;
+  try{
+    const st = await stateGet(current.id + ':sram');
+    if(st) engine.putSram?.(st.data);
+  }catch{}
+}
+
+async function saveTo(slot){
+  if(!engine || !current) return;
+  const data = await engine.saveState();
+  await statePut({key: current.id + ':' + slot, romId: current.id, slot, data,
+                  at: Date.now(), cover: screenEl.toDataURL('image/jpeg', 0.5)});
+}
+async function loadFrom(slot){
+  if(!engine || !current) return false;
+  const st = await stateGet(current.id + ':' + slot);
+  if(!st) return false;
+  await applyState(st.data);
+  return true;
+}
+
+async function stopGame(){
+  if(!engine) return;
+  clearInterval(sramTimer); sramTimer = 0;
+  try{ grabCover(); await persistSram(); await saveTo('auto'); }catch{}
+  try{ engine.destroy(); }catch{}
+  engine = null; current = null; lastGeom = '';
+  keepAwake(false);
+  $('#fps').textContent = '';
+}
+async function exitGame(){
+  await stopGame();
+  playEl.classList.remove('on'); libEl.hidden = false;
+  await refreshShelf();
+}
+
+document.addEventListener('visibilitychange', async () => {
+  if(document.hidden && engine){ engine.pause(); try{ await persistSram(); await saveTo('auto'); }catch{} }
+  else if(!document.hidden && engine && !sheet){ keepAwake(true); engine.resume(); }
+});
+$('#loadBack').addEventListener('click', exitGame);
+
+let wakeLock = null;
+async function keepAwake(on){
+  try{
+    if(on && !wakeLock && navigator.wakeLock) wakeLock = await navigator.wakeLock.request('screen');
+    if(!on && wakeLock){ await wakeLock.release(); wakeLock = null; }
+  }catch{ wakeLock = null; }
+}
+
+/* -------------------------------------------------------------- gamepad */
+const pressed = new Map();   // pointerId -> Set<KeyboardEvent.code>
+const held = new Set();
+function sendKey(code, down){
+  window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', {code, bubbles:true}));
+}
+function paint(){
+  document.querySelectorAll('.padBtn').forEach(el => {
+    el.classList.toggle('on', held.has(KEYS[el.dataset.btn]));
+  });
+  document.querySelectorAll('.arm').forEach(el => el.classList.toggle('on', held.has(el.dataset.arm)));
+}
+function recompute(){
+  const want = new Set(padCodes);
+  for(const set of pressed.values()) for(const c of set) want.add(c);
+  for(const c of held) if(!want.has(c)){ sendKey(c, false); held.delete(c); }
+  for(const c of want) if(!held.has(c)){ sendKey(c, true); held.add(c); }
+  paint();
+}
+function codesAt(x, y){
+  const el = document.elementFromPoint(x, y);
+  const hit = el && el.closest('[data-btn],[data-dpad]');
+  if(!hit) return null;
+  if(hit.dataset.btn) return [KEYS[hit.dataset.btn]];
+  const r = hit.getBoundingClientRect();
+  const dx = (x - r.left) / r.width - 0.5, dy = (y - r.top) / r.height - 0.5;
+  if(Math.hypot(dx, dy) < 0.13) return [];
+  const sector = ((Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) % 8) + 8) % 8;
+  return [['ArrowRight'], ['ArrowRight','ArrowDown'], ['ArrowDown'], ['ArrowDown','ArrowLeft'],
+          ['ArrowLeft'], ['ArrowLeft','ArrowUp'], ['ArrowUp'], ['ArrowUp','ArrowRight']][sector];
+}
+$('#pad').addEventListener('pointerdown', (e) => {
+  const codes = codesAt(e.clientX, e.clientY);
+  if(codes === null) return;
+  e.preventDefault();
+  pressed.set(e.pointerId, new Set(codes));
+  recompute();
+  if(navigator.vibrate) try{ navigator.vibrate(8); }catch{}
+});
+addEventListener('pointermove', (e) => {
+  if(!pressed.has(e.pointerId)) return;
+  e.preventDefault();
+  const codes = codesAt(e.clientX, e.clientY);
+  pressed.set(e.pointerId, new Set(codes || []));
+  recompute();
+}, {passive:false});
+const release = (e) => { if(pressed.delete(e.pointerId)) recompute(); };
+addEventListener('pointerup', release);
+addEventListener('pointercancel', release);
+addEventListener('blur', () => { pressed.clear(); recompute(); });
+$('#pad').addEventListener('contextmenu', (e) => e.preventDefault());
+
+/* ------------------------------------------------------------- controller */
+// SNES-Taste -> Tastencode -> Beschriftung. Die Reihenfolge ist auch die
+// Reihenfolge auf der Belegungsseite.
+const ACTIONS = [
+  ['up','ArrowUp','Hoch'], ['down','ArrowDown','Runter'],
+  ['left','ArrowLeft','Links'], ['right','ArrowRight','Rechts'],
+  ['b','KeyX','B'], ['a','KeyS','A'], ['y','KeyZ','Y'], ['x','KeyA','X'],
+  ['l','KeyQ','L'], ['r','KeyW','R'], ['select','ShiftRight','Select'], ['start','Enter','Start'],
+];
+// Standardbelegung nach dem „standard gamepad“-Schema. Die SNES-Tasten sitzen
+// gedreht zu einem modernen Pad: unten/rechts sind B/A, links/oben Y/X — genau
+// die Anordnung, die jedes SNES-Pad hatte. Beim Pro Controller heißt das:
+// das untere Knöpfchen ist B, das rechte A.
+const PAD_DEFAULT = {
+  up:[{b:12},{ax:1,dir:-1}], down:[{b:13},{ax:1,dir:1}],
+  left:[{b:14},{ax:0,dir:-1}], right:[{b:15},{ax:0,dir:1}],
+  b:[{b:0}], a:[{b:1}], y:[{b:2}], x:[{b:3}],
+  l:[{b:4},{b:6}], r:[{b:5},{b:7}], select:[{b:8}], start:[{b:9}],
+};
+const AXIS_DEAD = 0.5;
+let padCodes = new Set(), padRAF = 0, capture = null, ignoreUntil = 0;
+
+const padMap = () => ({...PAD_DEFAULT, ...(settings.padMap || {})});
+const sameSrc = (a, b) => a.b != null ? a.b === b.b : (a.ax === b.ax && a.dir === b.dir);
+const srcText = (s) => s.b != null ? 'Taste ' + s.b : 'Stick ' + (s.ax === 0 ? 'X' : 'Y') + (s.dir < 0 ? '−' : '+');
+const bindText = (list) => list && list.length ? list.map(srcText).join(' · ') : 'frei';
+function padLabel(id){
+  const t = String(id || '');
+  if(/pro controller|057e/i.test(t)) return 'Pro Controller';
+  if(/joy-?con/i.test(t)) return 'Joy-Con';
+  if(/xbox|045e/i.test(t)) return 'Xbox-Controller';
+  if(/dualshock|dualsense|054c/i.test(t)) return 'PlayStation-Controller';
+  return t.replace(/\s*\((?:Vendor|STANDARD)[^)]*\)/i, '').trim() || 'Controller';
+}
+function livePad(){
+  const pads = navigator.getGamepads ? Array.from(navigator.getGamepads()) : [];
+  return pads.find(p => p && p.connected) || null;
+}
+function pollPads(){
+  padRAF = requestAnimationFrame(pollPads);
+  const gp = livePad();
+  if(!!gp !== padSeen){
+    padSeen = !!gp;
+    padName = gp ? padLabel(gp.id) : '';
+    applyPadStyle();
+    toast(padSeen ? padName + ' verbunden' : 'Controller getrennt');
+  }
+  if(!gp){
+    if(padCodes.size){ padCodes = new Set(); recompute(); }
+    return;
+  }
+  if(capture){ grabBinding(gp); return; }
+  if(performance.now() < ignoreUntil) return;
+  const map = padMap(), next = new Set();
+  for(const [action, code] of ACTIONS){
+    for(const src of map[action] || []){
+      if(src.b != null){ if(gp.buttons[src.b] && gp.buttons[src.b].pressed) next.add(code); }
+      else if(src.ax != null){
+        const v = gp.axes[src.ax] || 0;
+        if(Math.abs(v) > AXIS_DEAD && Math.sign(v) === src.dir) next.add(code);
+      }
+    }
+  }
+  if(next.size !== padCodes.size || [...next].some(c => !padCodes.has(c))){
+    padCodes = next;
+    recompute();
+  }
+}
+function grabBinding(gp){
+  let src = null;
+  for(let i = 0; i < gp.buttons.length && !src; i++) if(gp.buttons[i] && gp.buttons[i].pressed) src = {b:i};
+  for(let i = 0; i < gp.axes.length && !src; i++){
+    const v = gp.axes[i] || 0;
+    if(Math.abs(v) > 0.7) src = {ax:i, dir: Math.sign(v)};
+  }
+  if(!src) return;
+  const {action, done} = capture;
+  capture = null;
+  ignoreUntil = performance.now() + 600;   // gedrückte Taste nicht gleich ins Spiel schicken
+  // Eine Taste gehört genau einer Funktion: überall sonst abziehen, sonst
+  // löst sie weiterhin ihre alte Belegung mit aus.
+  const next = padMap();
+  for(const key of Object.keys(next)) next[key] = (next[key] || []).filter((x) => !sameSrc(x, src));
+  next[action] = [src];
+  settings.padMap = next;
+  saveSettings();
+  done(src);
+}
+pollPads();
+
+/* ---------------------------------------------------------------- sheets */
+let sheet = null;
+function closeSheet(resume = true){
+  if(!sheet) return;
+  sheet.remove(); sheet = null;
+  capture = null;
+  if(engine && resume) engine.resume();
+}
+function openSheet(title, build){
+  closeSheet(false);
+  sheet = document.createElement('div');
+  sheet.className = 'sheet';
+  const card = document.createElement('div');
+  card.className = 'sheetCard';
+  card.innerHTML = `<header><h2></h2><button class="iconBtn" aria-label="Schließen">✕</button></header><div class="sheetBody"></div>`;
+  card.querySelector('h2').textContent = title;
+  card.querySelector('button').addEventListener('click', closeSheet);
+  build(card.querySelector('.sheetBody'));
+  sheet.appendChild(card);
+  sheet.addEventListener('pointerdown', (e) => { if(e.target === sheet) closeSheet(); });
+  document.body.appendChild(sheet);
+}
+addEventListener('keydown', (e) => { if(e.key === 'Escape' && sheet) closeSheet(); });
+
+function group(parent, label){
+  const g = document.createElement('div');
+  g.className = 'group';
+  if(label) g.innerHTML = `<h3>${label}</h3>`;
+  parent.appendChild(g);
+  return g;
+}
+function button(parent, label, kind, onClick){
+  const b = document.createElement('button');
+  b.className = kind; b.type = 'button'; b.textContent = label;
+  b.addEventListener('click', onClick);
+  parent.appendChild(b);
+  return b;
+}
+function segment(parent, label, options, value, onPick){
+  const row = document.createElement('div');
+  row.className = 'row';
+  row.innerHTML = `<span class="grow">${label}</span>`;
+  const seg = document.createElement('div');
+  seg.className = 'seg';
+  for(const [val, text] of options){
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = text;
+    b.setAttribute('aria-pressed', String(val === value));
+    b.addEventListener('click', () => {
+      seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed','false'));
+      b.setAttribute('aria-pressed','true');
+      onPick(val);
+    });
+    seg.appendChild(b);
+  }
+  row.appendChild(seg); parent.appendChild(row);
+}
+function slider(parent, label, min, max, step, value, onInput){
+  const wrap = document.createElement('div');
+  wrap.innerHTML = `<div class="row"><span class="grow">${label}</span><span class="when" data-out></span></div>`;
+  const input = document.createElement('input');
+  input.type = 'range'; input.min = min; input.max = max; input.step = step; input.value = value;
+  input.id = 'rng-' + label.replace(/\W+/g,'').toLowerCase();
+  const out = wrap.querySelector('[data-out]');
+  const show = () => out.textContent = Math.round(input.value * 100) + '%';
+  show();
+  input.addEventListener('input', () => { show(); onInput(Number(input.value)); });
+  wrap.appendChild(input); parent.appendChild(wrap);
+}
+
+async function gameMenu(){
+  if(engine){ engine.pause(); persistSram(); }
+  const states = await statesAll();
+  openSheet(current ? current.title : 'Menü', (body) => {
+    const g1 = group(body, 'Spielstand');
+    for(const slot of ['auto', 1, 2, 3]){
+      const st = states.find(s => s.romId === current.id && String(s.slot) === String(slot) && s.slot !== 'sram');
+      const row = document.createElement('div');
+      row.className = 'row slotRow';
+      row.innerHTML = `<span class="grow">${slot === 'auto' ? 'Automatisch' : 'Platz ' + slot}<br><span class="when">${st ? ago(st.at) : 'leer'}</span></span>`;
+      const load = button(row, 'Laden', 'mini', async () => {
+        if(await loadFrom(slot)){ closeSheet(); toast('Stand geladen'); }
+      });
+      load.disabled = !st;
+      if(slot !== 'auto') button(row, 'Sichern', 'mini', async () => {
+        await saveTo(slot); closeSheet(); toast('Auf Platz ' + slot + ' gesichert');
+      });
+      g1.appendChild(row);
+    }
+
+    const g2 = group(body, 'Bild & Ton');
+    segment(g2, 'Seitenverhältnis', [['4:3','4:3'], ['1:1','Pixelgenau']], settings.aspect, (v) => {
+      settings.aspect = v; saveSettings(); engine?.config.write('aspect', v); fitCanvas();
+    });
+    segment(g2, 'Bildlage', [[false,'Vollbild'], [true,'Kompakt']], !!settings.compact, (v) => {
+      settings.compact = v; saveSettings(); applyPadStyle(); setTimeout(fitCanvas, 220);
+    });
+    segment(g2, 'Skalierung', [['pixelated','Scharf'], ['smooth','Weich']], settings.renderFilter, (v) => {
+      settings.renderFilter = v; saveSettings(); engine?.config.write('renderFilter', v);
+    });
+    slider(g2, 'Lautstärke', 0, 1, 0.05, settings.volume, (v) => {
+      settings.volume = v; saveSettings(); engine?.config.write('volume', v);
+    });
+
+    const g3 = group(body, 'Steuerung');
+    const status = document.createElement('div');
+    status.className = 'row slotRow';
+    status.innerHTML = `<span class="grow">${padSeen ? padName : 'Kein Controller verbunden'}<br>`
+      + `<span class="when">${padSeen ? 'Bereit — Touch-Tasten nach Bedarf ausblenden' : 'Koppeln über Einstellungen → Bluetooth'}</span></span>`;
+    button(status, 'Tasten belegen', 'mini', padSheet);
+    g3.appendChild(status);
+    segment(g3, 'Touch-Tasten', [['auto','Automatik'], ['always','Immer'], ['off','Aus']], settings.touchPad, (v) => {
+      settings.touchPad = v; saveSettings(); applyPadStyle();
+    });
+    slider(g3, 'Größe', 0.7, 1.4, 0.05, settings.padScale, (v) => { settings.padScale = v; applyPadStyle(); saveSettings(); });
+    slider(g3, 'Deckkraft', 0.3, 1, 0.05, settings.padAlpha, (v) => { settings.padAlpha = v; applyPadStyle(); saveSettings(); });
+
+    const g4 = group(body);
+    const row = document.createElement('div');
+    row.className = 'row';
+    button(row, 'Weiterspielen', 'btn', closeSheet);
+    button(row, 'Reset', 'btn ghost', () => { engine?.reset(); closeSheet(); toast('Konsole zurückgesetzt'); });
+    button(row, 'Regal', 'btn ghost', () => { closeSheet(); exitGame(); });
+    g4.appendChild(row);
+  });
+}
+$('#menuBtn').addEventListener('click', gameMenu);
+
+function padSheet(){
+  openSheet('Controller-Tasten', (body) => {
+    const head = group(body);
+    const p = document.createElement('p');
+    p.style.cssText = 'margin:0; font-size:13px; color:var(--muted)';
+    p.textContent = padSeen
+      ? padName + ' ist verbunden. „Belegen“ antippen und dann die gewünschte Taste am Controller drücken.'
+      : 'Kein Controller verbunden. Am iPad koppeln (Einstellungen → Bluetooth), danach einmal eine Taste am Controller drücken, damit Safari ihn meldet.';
+    head.appendChild(p);
+
+    const g = group(body, 'Belegung');
+    const map = padMap();
+    for(const [action, , label] of ACTIONS){
+      const row = document.createElement('div');
+      row.className = 'row slotRow';
+      row.innerHTML = `<span class="grow">${label}<br><span class="when"></span></span>`;
+      const out = row.querySelector('.when');
+      out.dataset.action = action;
+      out.textContent = bindText(map[action]);
+      button(row, 'Belegen', 'mini', () => {
+        body.querySelectorAll('.when').forEach((el) => { if(el.dataset.waiting){ el.textContent = el.dataset.prev; delete el.dataset.waiting; } });
+        out.dataset.prev = out.textContent;
+        out.dataset.waiting = '1';
+        out.textContent = 'Taste drücken …';
+        capture = {action, done: (src) => {
+          delete out.dataset.waiting;
+          const now = padMap();
+          body.querySelectorAll('.when[data-action]').forEach((el) => { el.textContent = bindText(now[el.dataset.action]); });
+          toast(label + ' → ' + srcText(src));
+        }};
+      });
+      g.appendChild(row);
+    }
+
+    const foot = group(body);
+    const row = document.createElement('div');
+    row.className = 'row';
+    button(row, 'Fertig', 'btn', () => closeSheet());
+    button(row, 'Standard', 'btn ghost', () => { settings.padMap = null; saveSettings(); padSheet(); toast('Standardbelegung wiederhergestellt'); });
+    foot.appendChild(row);
+  });
+}
+
+function cartSheet(rec, hasAuto){
+  openSheet(rec.title, (body) => {
+    const g = group(body, rec.file);
+    const r1 = document.createElement('div');
+    r1.className = 'row';
+    if(hasAuto) button(r1, 'Fortsetzen', 'btn', () => { closeSheet(); startGame(rec, true); });
+    button(r1, 'Von vorn', hasAuto ? 'btn ghost' : 'btn', async () => {
+      closeSheet(); await stateDel(rec.id + ':auto'); startGame(rec, false);
+    });
+    g.appendChild(r1);
+    const g2 = group(body, 'Verwalten');
+    const r2 = document.createElement('div');
+    r2.className = 'row';
+    button(r2, 'Kassette löschen', 'btn danger', async () => {
+      await romDel(rec.id);
+      for(const slot of ['auto','sram',1,2,3]) await stateDel(rec.id + ':' + slot);
+      closeSheet(); await refreshShelf(); toast(rec.title + ' entfernt');
+    });
+    g2.appendChild(r2);
+  });
+}
+
+/* ------------------------------------------------------------------ boot */
+refreshShelf();
+fitCanvas();
+</script>
+
+</body></html>

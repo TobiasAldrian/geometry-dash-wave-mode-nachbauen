@@ -14,6 +14,17 @@ Eine kleine Bibliothek für HTML-Spiele, gedacht als Web-App auf dem iPhone-Home
 2. Eintrag in `spiele.json` ergänzen: `ordner`, `name`, `text`, `farbe`.
 3. Im Spiel einen Link auf `../../` einbauen, weil die Web-App keine Zurück-Taste hat.
 
+## Kippgefahr aktualisieren
+
+Hier liegt nur der fertige Build, entwickelt wird im Repository `Kippgefahr`. Nach Änderungen dort:
+
+```
+cd ../kippgefahr && git pull && npm ci && npm run build
+cd - && node werkzeuge/kippgefahr-holen.js ../kippgefahr
+```
+
+Danach `node test/bibliothek.js` laufen lassen, committen und pushen.
+
 ## Tests
 
 ```
