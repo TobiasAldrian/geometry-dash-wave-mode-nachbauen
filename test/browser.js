@@ -1,7 +1,7 @@
 // Bedient das Spiel im Browser (Quer- und Hochformat) und misst die Rechenzeit pro Bild.
 // Braucht Playwright mit Chromium. Aufruf: node test/browser.js [Ordner für Screenshots]
 const path = require('path'), { pathToFileURL } = require('url'), { chromium } = require('playwright');
-const out = process.argv[2], url = pathToFileURL(path.join(__dirname, '..', 'index.html')).href;
+const out = process.argv[2], url = pathToFileURL(path.join(__dirname, '..', 'spiele', 'falter', 'index.html')).href;
 (async () => {
   const b = await chromium.launch(); let fehler = 0;
   const pruefe = (name, ok, info = '') => { if (!ok) fehler++; console.log(ok ? 'ok    ' : 'FEHLER', name, info); };
