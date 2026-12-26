@@ -6,6 +6,12 @@
     "farbe": "#1d6a6b"
   },
   {
+    "ordner": "falter-ki",
+    "name": "Falter-KI",
+    "text": "Sieh zu, wie eine KI das Fliegen von null lernt, und tritt dann gegen sie an.",
+    "farbe": "#4a2f7a"
+  },
+  {
     "ordner": "kippgefahr",
     "name": "Kippgefahr",
     "text": "Physik-Fahrspiel mit zehn Levels und elf Fahrzeugen. Bloß nicht umkippen.",
